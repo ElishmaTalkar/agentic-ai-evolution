@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic AI — Assignment Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff6e;
+    --muted: #555570;
+    --text: #e8e8f0;
+    --text2: #9090aa;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none; z-index: 9999;
+  }
+ 
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: var(--bg); z-index: 100;
+  }
+  .logo { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; letter-spacing: 0.1em; }
+  .logo span { color: var(--accent); }
+  .status-bar { display: flex; gap: 1.5rem; font-size: 11px; color: var(--muted); }
+  .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+ 
+  /* Hero */
+  .hero {
+    padding: 5rem 3rem 3rem;
+    border-bottom: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: 'AGENTIC AI';
+    position: absolute; right: -2rem; top: 50%; transform: translateY(-50%);
+    font-family: var(--font-head); font-size: 12rem; font-weight: 800;
+    color: transparent; -webkit-text-stroke: 1px rgba(0,229,255,0.05);
+    white-space: nowrap; pointer-events: none; user-select: none;
+  }
+  .hero-tag { font-size: 11px; color: var(--accent); letter-spacing: 0.2em; margin-bottom: 1rem; }
+  .hero h1 { font-family: var(--font-head); font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1; margin-bottom: 1.5rem; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { max-width: 520px; color: var(--text2); font-size: 14px; line-height: 1.8; }
+ 
+  /* Main layout */
+  main { padding: 3rem; max-width: 1400px; margin: 0 auto; }
+ 
+  /* Section */
+  .section { margin-bottom: 4rem; }
+  .section-header {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;
+    border-left: 3px solid var(--accent); padding-left: 1rem;
+  }
+  .section-header h2 { font-family: var(--font-head); font-size: 1.4rem; font-weight: 700; }
+  .phase-badge {
+    font-size: 10px; letter-spacing: 0.15em; padding: 3px 10px;
+    border: 1px solid; border-radius: 2px; font-weight: 500;
+  }
+  .p1 { border-color: var(--accent2); color: var(--accent2); }
+  .p2 { border-color: var(--accent); color: var(--accent); }
+  .p3 { border-color: var(--accent3); color: var(--accent3); }
+ 
+  /* Controls */
+  .controls-row {
+    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 1rem 1.5rem; margin-bottom: 1.5rem; border-radius: 2px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 10px; }
+  .ctrl-label { color: var(--muted); font-size: 11px; letter-spacing: 0.1em; }
+  input[type=range] {
+    -webkit-appearance: none; width: 120px; height: 3px;
+    background: var(--border); outline: none; border-radius: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    background: var(--accent); cursor: pointer; border-radius: 0;
+  }
+  .ctrl-val { color: var(--accent); font-size: 12px; min-width: 30px; }
+  .run-btn {
+    background: transparent; border: 1px solid var(--accent); color: var(--accent);
+    padding: 6px 18px; cursor: pointer; font-family: var(--font-mono);
+    font-size: 11px; letter-spacing: 0.15em; transition: all 0.15s;
+    border-radius: 2px;
+  }
+  .run-btn:hover { background: var(--accent); color: var(--bg); }
+ 
+  /* Metrics row */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin-bottom: 1.5rem; border: 1px solid var(--border); }
+  .metric {
+    background: var(--card); padding: 1.2rem 1.5rem;
+    border-right: 1px solid var(--border);
+  }
+  .metric:last-child { border-right: none; }
+  .metric-label { font-size: 10px; color: var(--muted); letter-spacing: 0.15em; margin-bottom: 6px; }
+  .metric-val { font-size: 2rem; font-weight: 700; font-family: var(--font-head); }
+  .v1 { color: var(--accent2); } .v2 { color: var(--accent); } .v3 { color: var(--accent3); }
+ 
+  /* Chart area */
+  .chart-area {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .chart-title { font-size: 10px; color: var(--muted); letter-spacing: 0.15em; margin-bottom: 1rem; }
+  .chart-canvas-wrap { position: relative; width: 100%; height: 200px; }
+ 
+  /* Log terminal */
+  .terminal {
+    background: #0d0d14; border: 1px solid var(--border);
+    padding: 1rem 1.5rem; font-size: 11px; line-height: 1.9;
+    max-height: 220px; overflow-y: auto;
+  }
+  .terminal::-webkit-scrollbar { width: 4px; }
+  .terminal::-webkit-scrollbar-track { background: transparent; }
+  .terminal::-webkit-scrollbar-thumb { background: var(--border); }
+  .log-prompt { color: var(--muted); margin-right: 8px; }
+  .log-normal { color: #666688; }
+  .log-alert { color: var(--accent2); }
+  .log-warn { color: #ffcc00; }
+  .log-ok { color: var(--accent3); }
+  .log-shutdown { color: #ff4444; }
+ 
+  /* Compare table */
+  .cmp-table {
+    width: 100%; border-collapse: collapse;
+    border: 1px solid var(--border);
+  }
+  .cmp-table th, .cmp-table td {
+    padding: 0.9rem 1.2rem; text-align: left;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .cmp-table th { background: var(--card); font-size: 10px; letter-spacing: 0.15em; color: var(--muted); font-weight: 500; }
+  .cmp-table td:first-child { color: var(--text2); }
+  .yes { color: var(--accent3); font-weight: 500; }
+  .no { color: var(--muted); }
+  .cmp-val1 { color: var(--accent2); font-weight: 700; font-family: var(--font-head); font-size: 1.1rem; }
+  .cmp-val2 { color: var(--accent); font-weight: 700; font-family: var(--font-head); font-size: 1.1rem; }
+  .cmp-val3 { color: var(--accent3); font-weight: 700; font-family: var(--font-head); font-size: 1.1rem; }
+ 
+  /* Compare chart */
+  .cmp-chart-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem; }
+  .chart-box { background: var(--card); border: 1px solid var(--border); padding: 1.5rem; }
+ 
+  /* Math box */
+  .math-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem; font-size: 12px; color: var(--text2);
+  }
+  .math-box code { color: var(--accent); font-size: 13px; }
+ 
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 3rem;
+    color: var(--muted); font-size: 11px; letter-spacing: 0.08em;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+ 
+  /* Tabs */
+  .tabs-nav { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+  .tab-btn {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
+    padding: 0.8rem 1.5rem; border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+  .tab-panel { display: none; } .tab-panel.active { display: block; }
+ 
+  @media(max-width:768px) {
+    header, main { padding: 1rem 1.2rem; }
+    .hero { padding: 3rem 1.2rem 2rem; }
+    .hero h1 { font-size: 2.2rem; }
+    .cmp-chart-wrap { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="logo">AAI<span>.</span>DEMO</div>
+  <div class="status-bar">
+    <div><span class="status-dot"></span>SYSTEM ONLINE</div>
+    <div>ASSIGNMENT v1.0</div>
+    <div>SEED: 42</div>
+  </div>
+</header>
+ 
+<div class="hero">
+  <div class="hero-tag">// CHAPTER 2 — AGENTIC AI ASSIGNMENT</div>
+  <h1>Design &amp; Implementation<br>of a Simple <em>Agentic AI</em></h1>
+  <p>A three-phase experiment demonstrating that mathematics — not code — is the intelligence layer of autonomous agents. Phase by phase, the agent evolves from brittle rules to full adaptive learning.</p>
+</div>
+ 
+<main>
+ 
+  <!-- TABS NAV -->
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('p1')">PHASE 1 — RULE-BASED</button>
+    <button class="tab-btn" onclick="switchTab('p2')">PHASE 2 — MATHEMATICAL</button>
+    <button class="tab-btn" onclick="switchTab('p3')">PHASE 3 — ADAPTIVE</button>
+    <button class="tab-btn" onclick="switchTab('cmp')">COMPARISON</button>
+  </div>
+ 
+  <!-- ═══ PHASE 1 ═══ -->
+  <div id="panel-p1" class="tab-panel active section">
+    <div class="section-header">
+      <h2>Rule-Based Agent</h2>
+      <span class="phase-badge p1">PHASE 01</span>
+    </div>
+    <div class="math-box">
+      <strong>Logic:</strong> <code>if temperature &gt; threshold → ALERT else NORMAL</code><br>
+      No probability · No averaging · No optimisation · No learning
+    </div>
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">THRESHOLD °C</span>
+        <input type="range" min="70" max="95" value="80" step="1" id="p1-thresh" oninput="document.getElementById('p1-tv').textContent=this.value">
+        <span class="ctrl-val" id="p1-tv">80</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">STEPS</span>
+        <input type="range" min="10" max="40" value="20" step="1" id="p1-steps" oninput="document.getElementById('p1-sv').textContent=this.value">
+        <span class="ctrl-val" id="p1-sv">20</span>
+      </div>
+      <button class="run-btn" onclick="runP1()">▶ RUN</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">TOTAL ALERTS</div><div class="metric-val v1" id="p1-alerts">—</div></div>
+      <div class="metric"><div class="metric-label">ALERT RATE</div><div class="metric-val v1" id="p1-rate">—</div></div>
+      <div class="metric"><div class="metric-label">FALSE ALARMS EST.</div><div class="metric-val v1" id="p1-false">—</div></div>
+      <div class="metric"><div class="metric-label">ADAPTABILITY</div><div class="metric-val" style="color:var(--muted);font-size:1rem;padding-top:6px;">NONE</div></div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-title">// TEMPERATURE READINGS — RAW SENSOR DATA</div>
+      <div class="chart-canvas-wrap"><canvas id="p1-chart"></canvas></div>
+    </div>
+    <div class="chart-title" style="padding: 0 0 0.5rem 0; color: var(--muted); font-size:10px; letter-spacing:0.15em;">// ACTION LOG — TERMINAL OUTPUT</div>
+    <div class="terminal" id="p1-log"><span class="log-normal">waiting for run...</span></div>
+  </div>
+ 
+  <!-- ═══ PHASE 2 ═══ -->
+  <div id="panel-p2" class="tab-panel section">
+    <div class="section-header">
+      <h2>Mathematical Agent</h2>
+      <span class="phase-badge p2">PHASE 02</span>
+    </div>
+    <div class="math-box">
+      <strong>2.1 Linear Algebra:</strong> <code>s = [T_avg, dT/dt, σ²]</code> — state vector replaces raw reading<br>
+      <strong>2.2 Probability:</strong> <code>P(fault) = σ(0.3 · (T_avg − T_crit))</code> — alert only if P &gt; threshold<br>
+      <strong>2.3 Optimisation:</strong> <code>U = α·Safety − β·EnergyCost</code> — utility selects best action
+    </div>
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">P(FAULT) THRESHOLD</span>
+        <input type="range" min="0.3" max="0.9" value="0.7" step="0.05" id="p2-pt" oninput="document.getElementById('p2-ptv').textContent=parseFloat(this.value).toFixed(2)">
+        <span class="ctrl-val" id="p2-ptv">0.70</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">STEPS</span>
+        <input type="range" min="10" max="40" value="20" step="1" id="p2-steps" oninput="document.getElementById('p2-sv').textContent=this.value">
+        <span class="ctrl-val" id="p2-sv">20</span>
+      </div>
+      <button class="run-btn" onclick="runP2()">▶ RUN</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">TOTAL ALERTS</div><div class="metric-val v2" id="p2-alerts">—</div></div>
+      <div class="metric"><div class="metric-label">ALERT RATE</div><div class="metric-val v2" id="p2-rate">—</div></div>
+      <div class="metric"><div class="metric-label">AVG P(FAULT)</div><div class="metric-val v2" id="p2-avgp">—</div></div>
+      <div class="metric"><div class="metric-label">NOISE FILTERING</div><div class="metric-val" style="color:var(--accent3);font-size:1rem;padding-top:6px;">ACTIVE</div></div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-title">// T_AVG &amp; P(FAULT) — DUAL AXIS</div>
+      <div class="chart-canvas-wrap"><canvas id="p2-chart"></canvas></div>
+    </div>
+    <div class="chart-title" style="padding: 0 0 0.5rem 0; color: var(--muted); font-size:10px; letter-spacing:0.15em;">// ACTION LOG</div>
+    <div class="terminal" id="p2-log"><span class="log-normal">waiting for run...</span></div>
+  </div>
+ 
+  <!-- ═══ PHASE 3 ═══ -->
+  <div id="panel-p3" class="tab-panel section">
+    <div class="section-header">
+      <h2>Adaptive Agent</h2>
+      <span class="phase-badge p3">PHASE 03</span>
+    </div>
+    <div class="math-box">
+      <strong>3.1 Control Theory:</strong> <code>e(t) = T_target − T_avg</code> — agent minimises error iteratively<br>
+      <strong>3.2 Q-Learning:</strong> <code>Q(s,a) ← Q(s,a) + α[r + γ·max Q(s′,a′) − Q(s,a)]</code> — learns from consequences
+    </div>
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">α LEARN RATE</span>
+        <input type="range" min="0.1" max="0.9" value="0.3" step="0.1" id="p3-alpha" oninput="document.getElementById('p3-av').textContent=parseFloat(this.value).toFixed(1)">
+        <span class="ctrl-val" id="p3-av">0.3</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">ε EXPLORE</span>
+        <input type="range" min="0.0" max="0.5" value="0.2" step="0.05" id="p3-eps" oninput="document.getElementById('p3-ev').textContent=parseFloat(this.value).toFixed(2)">
+        <span class="ctrl-val" id="p3-ev">0.20</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">STEPS</span>
+        <input type="range" min="10" max="40" value="20" step="1" id="p3-steps" oninput="document.getElementById('p3-sv').textContent=this.value">
+        <span class="ctrl-val" id="p3-sv">20</span>
+      </div>
+      <button class="run-btn" onclick="runP3()">▶ RUN</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">CUM. REWARD</div><div class="metric-val v3" id="p3-rew">—</div></div>
+      <div class="metric"><div class="metric-label">Q-TABLE ENTRIES</div><div class="metric-val v3" id="p3-qt">—</div></div>
+      <div class="metric"><div class="metric-label">TOTAL ACTIONS</div><div class="metric-val v3" id="p3-alerts">—</div></div>
+      <div class="metric"><div class="metric-label">LEARNING</div><div class="metric-val" style="color:var(--accent3);font-size:1rem;padding-top:6px;">ACTIVE</div></div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-title">// STEP REWARD &amp; CUMULATIVE REWARD</div>
+      <div class="chart-canvas-wrap"><canvas id="p3-chart"></canvas></div>
+    </div>
+    <div class="chart-title" style="padding: 0 0 0.5rem 0; color: var(--muted); font-size:10px; letter-spacing:0.15em;">// Q-LEARNING LOG</div>
+    <div class="terminal" id="p3-log"><span class="log-normal">waiting for run...</span></div>
+  </div>
+ 
+  <!-- ═══ COMPARE ═══ -->
+  <div id="panel-cmp" class="tab-panel section">
+    <div class="section-header">
+      <h2>Phase Comparison</h2>
+      <span class="phase-badge p2">ALL PHASES</span>
+    </div>
+    <div style="margin-bottom:1.5rem;">
+      <button class="run-btn" onclick="runCompare()" style="font-size:12px;padding:8px 24px;">▶ RUN ALL THREE &amp; COMPARE</button>
+    </div>
+    <table class="cmp-table" id="cmp-table">
+      <thead>
+        <tr>
+          <th>CAPABILITY</th>
+          <th style="color:var(--accent2)">PHASE 1 — RULE</th>
+          <th style="color:var(--accent)">PHASE 2 — MATH</th>
+          <th style="color:var(--accent3)">PHASE 3 — ADAPTIVE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Alert count (/ 20)</td><td class="cmp-val1" id="c-a1">—</td><td class="cmp-val2" id="c-a2">—</td><td class="cmp-val3" id="c-a3">—</td></tr>
+        <tr><td>Uses state vector</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td></tr>
+        <tr><td>Probabilistic reasoning</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td></tr>
+        <tr><td>Utility optimisation</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td></tr>
+        <tr><td>Feedback / error signal</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="yes">✓ Yes</td></tr>
+        <tr><td>Q-learning / adaptation</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="yes">✓ Yes</td></tr>
+        <tr><td>Cumulative reward</td><td style="color:var(--muted)">N/A</td><td style="color:var(--muted)">N/A</td><td class="cmp-val3" id="c-r3">—</td></tr>
+      </tbody>
+    </table>
+    <div class="cmp-chart-wrap">
+      <div class="chart-box">
+        <div class="chart-title">// ALERT COUNT PER PHASE</div>
+        <div style="position:relative;height:220px;"><canvas id="cmp-bar"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">// CAPABILITY RADAR</div>
+        <div style="position:relative;height:220px;"><canvas id="cmp-radar"></canvas></div>
+      </div>
+    </div>
+  </div>
+ 
+</main>
+ 
+<footer>
+  <div>Introduction to Cognitive Technology, AI &amp; Robotics — Chapter 2</div>
+  <div>AGENTIC AI = LLM + MEMORY + PLANNING + AUTONOMY + SAFE ACTIONS</div>
+</footer>
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SEED = 42;
+let charts = {};
+ 
+function seededRng(seed) {
+  let s = seed;
+  return () => { s = (s*16807) % 2147483647; return (s-1)/2147483646; };
+}
+ 
+function simTemp(rand, action, step, phase) {
+  const noises = [0,0,0,15,-5,20,2,-3];
+  if (phase === 1) return 75 + noises[Math.floor(rand()*noises.length)];
+  let base = 75 + 0.3*step + noises[Math.floor(rand()*noises.length)];
+  if (action==='SHUTDOWN') base -= 8;
+  else if (action==='ALERT') base -= 2;
+  return Math.round(base*10)/10;
+}
+ 
+function stateVec(hist, w) {
+  if (hist.length < 2) return {avg: hist[hist.length-1], grad:0, variance:0};
+  const window = hist.slice(-w);
+  const avg = window.reduce((a,b)=>a+b,0)/window.length;
+  const grad = window[window.length-1]-window[window.length-2];
+  const variance = window.reduce((a,x)=>a+(x-avg)**2,0)/window.length;
+  return {avg: Math.round(avg*100)/100, grad: Math.round(grad*100)/100, variance: Math.round(variance*100)/100};
+}
+ 
+function pFault(avg, thresh) {
+  return Math.round(10000/(1+Math.exp(-0.3*(avg-thresh))))/10000;
+}
+ 
+function mkChart(id, labels, datasets, type='line', extraOpts={}) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type,
+    data: {labels, datasets},
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:datasets.length>1, labels:{color:'#9090aa', font:{family:'JetBrains Mono',size:10}, boxWidth:8, padding:12}}},
+      scales:{
+        x:{ticks:{color:'#555570',font:{size:10},autoSkip:true,maxTicksLimit:12}, grid:{color:'#2a2a3a'}},
+        y:{ticks:{color:'#555570',font:{size:10}}, grid:{color:'#2a2a3a'}},
+        ...extraOpts.scales
+      },
+      animation:{duration:500},
+      ...extraOpts
+    }
+  });
+}
+ 
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['p1','p2','p3','cmp'][i]===id));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+}
+ 
+function logLine(el, cls, html) {
+  el.innerHTML += `<div><span class="log-prompt">›</span><span class="${cls}">${html}</span></div>`;
+  el.scrollTop = el.scrollHeight;
+}
+ 
+// ── PHASE 1 ──
+function runP1() {
+  const thresh = parseInt(document.getElementById('p1-thresh').value);
+  const steps = parseInt(document.getElementById('p1-steps').value);
+  const rand = seededRng(SEED);
+  const temps=[], colors=[], labels=[];
+  let alerts=0;
+  const logEl = document.getElementById('p1-log');
+  logEl.innerHTML='';
+  for (let i=1;i<=steps;i++) {
+    const t = simTemp(rand,'IGNORE',i,1);
+    const action = t>thresh?'ALERT':'NORMAL';
+    temps.push(t); labels.push('S'+i);
+    colors.push(action==='ALERT'?'#ff6b35':'#00e5ff55');
+    if(action==='ALERT') alerts++;
+    const cls = action==='ALERT'?'log-alert':'log-normal';
+    const flag = action==='ALERT'?' ⚠ POSSIBLE FALSE ALARM':'';
+    logLine(logEl, cls, `[step ${String(i).padStart(2,'0')}] temp=${t}°C  →  ${action}${flag}`);
+  }
+  document.getElementById('p1-alerts').textContent = alerts;
+  document.getElementById('p1-rate').textContent = Math.round(alerts/steps*100)+'%';
+  document.getElementById('p1-false').textContent = '~'+alerts;
+  mkChart('p1-chart', labels, [
+    {label:'Temperature', data:temps, borderColor:'#00e5ff', backgroundColor:colors, pointBackgroundColor:colors, tension:0.3, fill:false, borderWidth:1.5, pointRadius:5},
+    {label:'Threshold', data:Array(steps).fill(thresh), borderColor:'#ff6b35', borderDash:[5,5], borderWidth:1, pointRadius:0, fill:false}
+  ]);
+}
+ 
+// ── PHASE 2 ──
+function runP2() {
+  const pt = parseFloat(document.getElementById('p2-pt').value);
+  const steps = parseInt(document.getElementById('p2-steps').value);
+  const rand = seededRng(SEED);
+  const hist=[], avgs=[], probs=[], labels=[];
+  let alerts=0, sumP=0;
+  const logEl = document.getElementById('p2-log');
+  logEl.innerHTML='';
+  for (let i=1;i<=steps;i++) {
+    const t = simTemp(rand,'IGNORE',i,2);
+    hist.push(t);
+    const sv = stateVec(hist,5);
+    const p = pFault(sv.avg,80);
+    avgs.push(Math.round(sv.avg*10)/10);
+    probs.push(p); labels.push('S'+i);
+    sumP+=p;
+    const action = p>pt?'ALERT':'IGNORE';
+    if(action==='ALERT') alerts++;
+    const cls = action==='ALERT'?'log-alert':'log-ok';
+    logLine(logEl,cls,`[step ${String(i).padStart(2,'0')}] T=${t}°C avg=${sv.avg.toFixed(1)} dT=${sv.grad.toFixed(1)} P(fault)=${p.toFixed(3)}  →  ${action}`);
+  }
+  document.getElementById('p2-alerts').textContent=alerts;
+  document.getElementById('p2-rate').textContent=Math.round(alerts/steps*100)+'%';
+  document.getElementById('p2-avgp').textContent=(sumP/steps).toFixed(2);
+  mkChart('p2-chart',labels,[
+    {label:'T_avg', data:avgs, borderColor:'#00e5ff', tension:0.3, fill:false, borderWidth:1.5, pointRadius:3, yAxisID:'y'},
+    {label:'P(fault)', data:probs, borderColor:'#ffcc00', tension:0.3, fill:false, borderWidth:1.5, pointRadius:3, borderDash:[4,3], yAxisID:'y1'}
+  ],'line',{scales:{
+    x:{ticks:{color:'#555570',font:{size:10},autoSkip:true,maxTicksLimit:12},grid:{color:'#2a2a3a'}},
+    y:{type:'linear',position:'left',ticks:{color:'#555570',font:{size:10}},grid:{color:'#2a2a3a'}},
+    y1:{type:'linear',position:'right',min:0,max:1,grid:{drawOnChartArea:false},ticks:{color:'#555570',font:{size:10}}}
+  }});
+}
+ 
+// ── PHASE 3 ──
+function runP3() {
+  const alpha = parseFloat(document.getElementById('p3-alpha').value);
+  const eps = parseFloat(document.getElementById('p3-eps').value);
+  const steps = parseInt(document.getElementById('p3-steps').value);
+  const gamma=0.9, TARGET=75, CRIT=80;
+  const actions_list=['IGNORE','ALERT','SHUTDOWN'];
+  const rand = seededRng(SEED);
+  const hist=[], qTable={}, rewards=[], cumRews=[], labels=[];
+  let cumR=0, alerts=0, lastAct='IGNORE', prevSK=null, prevAct=null;
+  const logEl=document.getElementById('p3-log'); logEl.innerHTML='';
+  const gQ=(sk,a)=>qTable[sk+'|'+a]||0;
+  const sQ=(sk,a,v)=>{qTable[sk+'|'+a]=v;};
+  const disc=(sv)=>Math.floor(sv.avg/5)*5+'|'+(sv.grad>1?'rise':'stable');
+  const choose=(sk)=>{
+    if(rand()<eps) return actions_list[Math.floor(rand()*3)];
+    return actions_list.reduce((b,a)=>gQ(sk,a)>gQ(sk,b)?a:b,'IGNORE');
+  };
+  const rew=(act,err,p)=>{
+    const ep=-Math.abs(err)*0.1;
+    const ar=act==='IGNORE'?-p*5:act==='ALERT'?p*3-(1-p)*1:p*5-(1-p)*3;
+    return Math.round((ep+ar)*1000)/1000;
+  };
+  for(let i=1;i<=steps;i++){
+    const t=simTemp(rand,lastAct,i,3);
+    hist.push(t);
+    const sv=stateVec(hist,5);
+    const sk=disc(sv);
+    const error=TARGET-sv.avg;
+    const p=pFault(sv.avg,CRIT);
+    const action=choose(sk);
+    const r=rew(action,error,p);
+    cumR+=r;
+    rewards.push(Math.round(r*100)/100);
+    cumRews.push(Math.round(cumR*100)/100);
+    labels.push('S'+i);
+    if(prevSK){
+      const old=gQ(prevSK,prevAct);
+      const fut=Math.max(...actions_list.map(a=>gQ(sk,a)));
+      sQ(prevSK,prevAct,Math.round((old+alpha*(r+gamma*fut-old))*10000)/10000);
+    }
+    if(action!=='IGNORE') alerts++;
+    const cls=action==='SHUTDOWN'?'log-shutdown':action==='ALERT'?'log-alert':'log-ok';
+    logLine(logEl,cls,`[step ${String(i).padStart(2,'0')}] T=${t.toFixed(1)} avg=${sv.avg.toFixed(1)} e(t)=${error.toFixed(1)} P=${p.toFixed(2)} → ${action}  R=${r.toFixed(3)}  ΣR=${cumR.toFixed(2)}`);
+    prevSK=sk; prevAct=action; lastAct=action;
+  }
+  document.getElementById('p3-rew').textContent=cumR.toFixed(1);
+  document.getElementById('p3-qt').textContent=Object.keys(qTable).length;
+  document.getElementById('p3-alerts').textContent=alerts;
+  mkChart('p3-chart',labels,[
+    {label:'Step reward',data:rewards,borderColor:'#00e5ff',backgroundColor:'rgba(0,229,255,0.1)',tension:0.3,fill:true,borderWidth:1.5,pointRadius:2,yAxisID:'y'},
+    {label:'Cumulative reward',data:cumRews,borderColor:'#7fff6e',tension:0.3,fill:false,borderWidth:2,pointRadius:0,yAxisID:'y1'}
+  ],'line',{scales:{
+    x:{ticks:{color:'#555570',font:{size:10},autoSkip:true,maxTicksLimit:12},grid:{color:'#2a2a3a'}},
+    y:{type:'linear',position:'left',ticks:{color:'#555570',font:{size:10}},grid:{color:'#2a2a3a'}},
+    y1:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{color:'#555570',font:{size:10}}}
+  }});
+}
+ 
+// ── COMPARE ──
+function runCompare() {
+  function s1(){const r=seededRng(SEED);let a=0;for(let i=1;i<=20;i++){const t=simTemp(r,'IGNORE',i,1);if(t>80)a++;}return a;}
+  function s2(){const r=seededRng(SEED);const h=[];let a=0;for(let i=1;i<=20;i++){const t=simTemp(r,'IGNORE',i,2);h.push(t);const sv=stateVec(h,5);if(pFault(sv.avg,80)>0.7)a++;}return a;}
+  function s3(){
+    const r=seededRng(SEED);const h=[],q={},al=['IGNORE','ALERT','SHUTDOWN'];
+    let la='IGNORE',cumR=0,a=0,ps=null,pa=null;
+    const gQ=(sk,ac)=>q[sk+'|'+ac]||0;
+    const ch=(sk)=>al.reduce((b,ac)=>gQ(sk,ac)>gQ(sk,b)?ac:b,'IGNORE');
+    const disc=(sv)=>Math.floor(sv.avg/5)*5+'|'+(sv.grad>1?'rise':'stable');
+    const rw=(act,err,p)=>Math.round((-Math.abs(err)*0.1+(act==='IGNORE'?-p*5:act==='ALERT'?p*3-(1-p)*1:p*5-(1-p)*3))*1000)/1000;
+    for(let i=1;i<=20;i++){
+      const t=simTemp(r,la,i,3);h.push(t);
+      const sv=stateVec(h,5);const sk=disc(sv);
+      const p=pFault(sv.avg,80);const act=ch(sk);
+      const rr=rw(act,75-sv.avg,p);cumR+=rr;
+      if(ps){const o=gQ(ps,pa),f=Math.max(...al.map(a2=>gQ(sk,a2)));q[ps+'|'+pa]=o+0.3*(rr+0.9*f-o);}
+      if(act!=='IGNORE')a++;ps=sk;pa=act;la=act;
+    }
+    return {a,cumR:Math.round(cumR*100)/100};
+  }
+  const a1=s1(), a2=s2(), {a:a3,cumR:r3}=s3();
+  document.getElementById('c-a1').textContent=a1;
+  document.getElementById('c-a2').textContent=a2;
+  document.getElementById('c-a3').textContent=a3;
+  document.getElementById('c-r3').textContent=r3.toFixed(1);
+ 
+  if(charts['cmp-bar']) charts['cmp-bar'].destroy();
+  charts['cmp-bar'] = new Chart(document.getElementById('cmp-bar'),{
+    type:'bar',
+    data:{labels:['Phase 1','Phase 2','Phase 3'],datasets:[{
+      label:'Alerts',data:[a1,a2,a3],
+      backgroundColor:['rgba(255,107,53,0.7)','rgba(0,229,255,0.7)','rgba(127,255,110,0.7)'],
+      borderColor:['#ff6b35','#00e5ff','#7fff6e'],borderWidth:2
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#9090aa',font:{family:'JetBrains Mono',size:10}},grid:{color:'#2a2a3a'}},
+              y:{ticks:{color:'#9090aa',font:{family:'JetBrains Mono',size:10}},grid:{color:'#2a2a3a'},beginAtZero:true}},
+      animation:{duration:600}}
+  });
+ 
+  if(charts['cmp-radar']) charts['cmp-radar'].destroy();
+  charts['cmp-radar'] = new Chart(document.getElementById('cmp-radar'),{
+    type:'radar',
+    data:{
+      labels:['State Vector','Probability','Optimisation','Feedback','Q-Learning'],
+      datasets:[
+        {label:'Phase 1',data:[0,0,0,0,0],borderColor:'#ff6b35',backgroundColor:'rgba(255,107,53,0.1)',borderWidth:1.5,pointRadius:3},
+        {label:'Phase 2',data:[1,1,1,0,0],borderColor:'#00e5ff',backgroundColor:'rgba(0,229,255,0.1)',borderWidth:1.5,pointRadius:3},
+        {label:'Phase 3',data:[1,1,1,1,1],borderColor:'#7fff6e',backgroundColor:'rgba(127,255,110,0.1)',borderWidth:1.5,pointRadius:3}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#9090aa',font:{family:'JetBrains Mono',size:10},boxWidth:8}}},
+      scales:{r:{ticks:{display:false},grid:{color:'#2a2a3a'},pointLabels:{color:'#9090aa',font:{family:'JetBrains Mono',size:10}}}},
+      animation:{duration:600}}
+  });
+}
+ 
+runP1();
+</script>
+</body>
+</html>
